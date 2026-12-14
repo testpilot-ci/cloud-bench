@@ -1,0 +1,44 @@
+# Times one build of benchtunnel's on the machine that runs-on asks for.
+# It starts by hand, as run.sh does, or on a push to main, where it times
+# Go on GitHub's own runner.
+name: build
+run-name: ${{ inputs.name || 'push' }}
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      name:
+        description: what the run is called
+        required: true
+      workload:
+        description: linux, go, or none for the first step alone
+        required: true
+      target:
+        description: what runs-on asks for
+        required: true
+permissions:
+  contents: read
+jobs:
+  build:
+    name: ${{ inputs.workload || 'go' }} on ${{ inputs.target || 'ubuntu-24.04' }}
+    runs-on: ${{ inputs.target || 'ubuntu-24.04' }}
+    timeout-minutes: 60
+    steps:
+      - name: first
+        run: date -u +%FT%T.%3NZ; nproc; grep -m1 'model name' /proc/cpuinfo || true; free -m | sed -n 2p
+      - if: inputs.workload != 'none'
+        uses: actions/checkout@v4
+        with:
+          repository: testpilot-ci/benchtunnel
+          ref: 87e2c30d52aae553840791bc8723dab67a000ce1
+          persist-credentials: false
+      - name: build
+        if: inputs.workload != 'none'
+        run: ./benchtunnel run "$WORKLOAD" --where "$TARGET" --out "$RUNNER_TEMP/results.jsonl" >/dev/null
+        env:
+          WORKLOAD: ${{ inputs.workload || 'go' }}
+          TARGET: ${{ inputs.target || 'ubuntu-24.04' }}
+      - name: result
+        if: always() && inputs.workload != 'none'
+        run: python3 -c "import json,sys; [print(json.dumps({k:v for k,v in json.loads(l).items() if k!='samples'})) for l in open(sys.argv[1])]" "$RUNNER_TEMP/results.jsonl"
