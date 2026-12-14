@@ -1,21 +1,19 @@
 # cloud-bench
 
-The runs behind the numbers in [Testpilot Cloud is generally available](https://testpilot.ci/blog/testpilot-cloud-is-generally-available.html). Every run is in this repository’s [Actions](https://github.com/testpilot-ci/cloud-bench/actions), with its log.
-
-Each run is one job that builds the Linux kernel 6.12.1 or Go 1.23.4 with [benchtunnel](https://github.com/testpilot-ci/benchtunnel), on the machine that `runs-on` asks for. Labels such as `testpilot-g2` are the test setups of Testpilot Cloud that I ran them on, one in each cloud. `ubuntu-24.04` is GitHub’s own runner.
+Timed builds of the Linux kernel 6.12.1 and Go 1.23.4, made with [benchtunnel](https://github.com/testpilot-ci/benchtunnel). Each run in [Actions](https://github.com/testpilot-ci/cloud-bench/actions) is one build on the machine that `runs-on` asked for, with its times and its log.
 
 | File | What it does |
 |---|---|
-| `.github/workflows/build.yml` | the job, which starts by hand, or on a push to main |
-| `run.sh` | starts one run and waits for it to end |
-| `collect.py` | reads each run’s times back from GitHub, with what each machine cost |
-| `report.py` | sums them up and draws the article’s chart and its table of every run |
+| `.github/workflows/build.yml` | the job |
+| `run.sh` | starts one run by hand and waits for it to end |
+| `collect.py` | reads each run’s times back from GitHub |
+| `report.py` | sums them up |
+| `runs.csv` | every job’s times, kept here as GitHub deletes logs after 90 days |
 
-It needs `gh` and Python. To run it on your own machines, fork it, and give `run.sh` your own label.
+It needs `gh` and Python.
 
 ```sh
-REPO=you/cloud-bench ./run.sh kernel-1 linux my-label
+REPO=you/cloud-bench ./run.sh kernel-1 linux ubuntu-24.04
 REPO=you/cloud-bench ./collect.py runs.txt runs.csv
+./report.py runs.csv
 ```
-
-Jobs here start only by hand or on a push to main, and never from a pull request.
