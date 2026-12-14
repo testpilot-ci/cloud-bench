@@ -44,12 +44,13 @@ for line in open(sys.argv[1]):
         log = gh(f"repos/{repo}/actions/jobs/{j['id']}/logs", raw=True)
         res = next((json.loads(m) for m in re.findall(r'(\{"workload".*\})', log)), {})
         cpu = re.search(r"model name\s*:\s*(.+)", log)
+        mem = re.search(r"Mem:\s+(\d+)", log)
         first = t(j["steps"][0]["started_at"])
         rows.append({
             "series": name.rsplit("-", 1)[0], "run": run, "job": j["id"], "url": j["html_url"],
             "target": j["labels"][0], "machine": j["runner_name"], "conclusion": j["conclusion"],
             "workload": res.get("workload", ""), "cores": res.get("cores", ""),
-            "cpu": cpu.group(1).strip() if cpu else "",
+            "cpu": cpu.group(1).strip() if cpu else "", "memory_mb": mem.group(1) if mem else "",
             "asked": asked, "run_created": r["created_at"], "queued": j["created_at"],
             "first_line": j["steps"][0]["started_at"], "completed": j["completed_at"],
             "wait_s": round((first - t(j["created_at"])).total_seconds()),
